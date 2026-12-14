@@ -12,7 +12,6 @@ import { getAvailableGeminiKeys } from '../services/geminiKeyManager';
 import path from 'path';
 import { put } from '@vercel/blob';
 import { downloadAndSaveImage, uploadToStorage } from '../utils/imageUtils';
-import { userService } from '../services/userService';
 import { FastRoutingService } from '../services/fastRoutingService';
 
 
@@ -132,21 +131,6 @@ router.post("/sync-recipes-rag", authenticateAPI, async (req, res) => {
   } catch (error: any) {
     console.error("[Admin RAG Sync] Erro:", error);
     res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-router.post("/set-role", async (req, res) => {
-  const { uid, role } = req.body;
-  if (!uid || !role) {
-    return res.status(400).json({ error: "UID e Role são obrigatórios." });
-  }
-
-  try {
-    await userService.updateUserProfile(uid, { role } as any);
-    res.json({ success: true, message: `Role ${role} atribuída ao usuário ${uid}` });
-  } catch (error: any) {
-    console.error("[Admin API] Erro ao definir role:", error);
-    res.status(500).json({ error: error.message });
   }
 });
 

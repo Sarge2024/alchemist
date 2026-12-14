@@ -54,7 +54,7 @@ export const RAGAssistant: React.FC<{ recipeContext?: string }> = ({ recipeConte
       try {
         const response = await fetch(`/api/chat/history?userId=${user.uid}`, {
           headers: {
-            'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || 'alchemist-app-secret-2024'
+            'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
           }
         });
         const data = await response.json();
@@ -157,7 +157,7 @@ export const RAGAssistant: React.FC<{ recipeContext?: string }> = ({ recipeConte
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || 'alchemist-app-secret-2024'
+          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
         },
         body: JSON.stringify({ question: userMsg.text, history, userId: user?.uid, userName: user?.displayName })
       });

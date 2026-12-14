@@ -1,12 +1,12 @@
 #!/bin/bash
 
 # Script de recuperação do servidor Alchemist.
-# Libera as portas 4005 (Express) e 24680 (Vite HMR) se estiverem travadas na memória,
+# Libera as portas 4005 (Express) e 11001 (Vite HMR) se estiverem travadas na memória,
 # e então reinicia o servidor de desenvolvimento.
 
 echo "=== [Recuperação de Portas do Alchemist] ==="
 
-PORTAS=(4005 24680)
+PORTAS=(4005 11001)
 
 for PORTA in "${PORTAS[@]}"; do
   echo "Verificando a porta $PORTA..."

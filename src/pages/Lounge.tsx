@@ -82,7 +82,7 @@ const Lounge: React.FC = () => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-API-KEY': import.meta.env.VITE_APP_API_KEY || 'alchemist-app-secret-2024'
+            'X-API-KEY': import.meta.env.VITE_APP_API_KEY || ''
           },
           body: JSON.stringify({ topic: welcomeSubject.trim() })
         });

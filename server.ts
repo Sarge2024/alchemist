@@ -653,7 +653,7 @@ async function startServer() {
 
   // Sincronizar receitas no banco de dados vetorial em background (para RAG)
   RagBackendService.syncRecipesToPostgreSQL().catch(err => {
-    console.error("[Startup] Falha na sincronização de receitas para RAG:", err);
+    console.warn("[Startup] Falha na sincronização de receitas para RAG:", err?.message || err);
   });
 
   // Injeção de Meta Tags (SEO) para Receitas
