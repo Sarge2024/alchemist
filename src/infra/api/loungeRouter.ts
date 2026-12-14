@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateAPI } from '../middlewares/authenticateAPI';
+import { apiKeyAuth } from '../middlewares/apiKeyAuth';
 import { upload } from '../middlewares/uploadMiddleware';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { prisma } from '../prisma/client';
@@ -12,7 +12,7 @@ import { getAvailableGeminiKeys } from '../services/geminiKeyManager';
 
 const router = Router();
 
-router.post("/messages", authenticateAPI, async (req, res) => {
+router.post("/messages", apiKeyAuth, async (req, res) => {
   const { text, senderId, senderRole, senderName, metadata } = req.body;
   console.log(`[Lounge API] Recebendo mensagem de ${senderName || senderId} (${senderRole}): "${text?.substring(0, 50)}..."`);
   
@@ -142,7 +142,7 @@ router.post("/messages", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/generate-ata", authenticateAPI, async (req, res) => {
+router.post("/generate-ata", apiKeyAuth, async (req, res) => {
   try {
     const ata = await AtaGeneratorService.generateDailyAta();
     if (!ata) {

@@ -11,15 +11,15 @@ Atualize a coluna Estado ao iniciar e ao concluir cada tarefa. Uma tarefa por ve
 | F0-05 | 0 | [HUMANO] Verificar histórico git de `.env` e `*adminsdk*.json`; rotacionar se vazou | — | AGUARDANDO_HUMANO |
 | F0-06 | 0 | [HUMANO] Revisar contas com papel ADMIN | — | AGUARDANDO_HUMANO |
 | F0-07 | 0 | Remover o valor literal da `APP_API_KEY` usado como fallback em `RAGAssistant.tsx` e `Lounge.tsx` (achado novo) | — | CONCLUIDA |
-| F1-01 | 1 | Corrigir ordem de middlewares no `server.ts` | F0-02 | PENDENTE |
-| F1-02 | 1 | Criar `requireRole.ts` | F1-01 | PENDENTE |
-| F1-03 | 1 | Script de migração que preenche `User.role` | F1-02 | PENDENTE |
-| F1-04 | 1 | Aplicar auth+role em `adminRouter`, `apiKeysRouter`, `adminIngredientsRouter` | F1-02 | PENDENTE |
-| F1-05 | 1 | Nova rota `POST /api/admin/users/:uid/role` com auditoria | F1-04 | PENDENTE |
-| F1-06 | 1 | Helper `src/lib/authHeaders.ts` e troca de `x-api-key` por Bearer no frontend | F1-04 | PENDENTE |
-| F1-07 | 1 | Proteger `/api/upload`, `/api/library`, `/api/avatars/:uid`, `/api/telemetry/*` | F1-02 | PENDENTE |
-| F1-08 | 1 | Unificar middlewares de chave de API (recusar quando vazia) | F1-04 | PENDENTE |
-| F1-09 | 1 | Testes supertest das rotas admin | F1-04 | PENDENTE |
+| F1-01 | 1 | Corrigir ordem de middlewares no `server.ts` | F0-02 | CONCLUIDA |
+| F1-02 | 1 | Criar `requireRole.ts` | F1-01 | CONCLUIDA |
+| F1-03 | 1 | Script de migração que preenche `User.role` | F1-02 | CONCLUIDA |
+| F1-04 | 1 | Aplicar auth+role em `adminRouter`, `apiKeysRouter`, `adminIngredientsRouter` | F1-02 | CONCLUIDA |
+| F1-05 | 1 | Nova rota `POST /api/admin/users/:uid/role` com auditoria | F1-04 | AGUARDANDO_HUMANO |
+| F1-06 | 1 | Helper `src/lib/authHeaders.ts` e troca de `x-api-key` por Bearer no frontend | F1-04 | CONCLUIDA |
+| F1-07 | 1 | Proteger `/api/upload`, `/api/library`, `/api/avatars/:uid`, `/api/telemetry/*` | F1-02 | BLOQUEADA |
+| F1-08 | 1 | Unificar middlewares de chave de API (recusar quando vazia) | F1-04 | CONCLUIDA |
+| F1-09 | 1 | Testes supertest das rotas admin | F1-04 | CONCLUIDA |
 | F2-01 | 2 | Ticket curto + auth no MCP SSE | F1-02 | PENDENTE |
 | F2-02 | 2 | Sessões MCP por `sessionId` | F2-01 | PENDENTE |
 | F2-03 | 2 | Remover `uid` dos `inputSchema` das ferramentas | F2-02 | PENDENTE |

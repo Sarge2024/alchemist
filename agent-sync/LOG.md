@@ -10,6 +10,65 @@ Uma entrada por tarefa concluída, mais recente no topo.
 - Observações: ...
 -->
 
+## 2026-12-13 — F1-09 Testes supertest das rotas admin
+- Branch: fix/fase-1-admin-auth
+- Arquivos: src/tests/adminAuth.test.ts (novo); devDependencies `supertest`, `@types/supertest`.
+- Cobertura: `POST /api/admin/rebuild-index`, `GET /api/admin/api-keys`, `GET /api/admin/ingredients` → sem token 401; só `x-api-key` (inclusive a mestra) 401; token inválido 401; USER 403; ADMIN 200. `POST /api/admin/set-role` → 404. `POST /api/admin/users/:uid/role` com USER → 403. `authenticateFirebase` e `requireRole` reais; Supabase, Firebase e Prisma simulados.
+- Validação: lint OK; `npm test -- --run` OK (5 arquivos, 42 testes).
+
+## 2026-12-13 — F1-08 Middleware único de chave de API
+- Branch: fix/fase-1-admin-auth
+- Arquivos: src/infra/middlewares/apiKeyAuth.ts (novo); src/infra/middlewares/authenticateAPI.ts (removido); cópias locais de `authenticateApiKey` removidas de publicRecipesRouter, publicIngredientsRouter, managerRouter; loungeRouter, chatRouter, gamificationRouter e server.ts passam a usar `apiKeyAuth`.
+- Comportamento: aceita `APP_API_KEY` (comparação em tempo constante) ou chave ativa da tabela `ApiKey` (cache 60 s). Sem `APP_API_KEY` configurada → 500, exceto `NODE_ENV=development`. Mudança: as rotas `/api/v1/public` e `/api/v1/manager` passam a aceitar também chaves da tabela `ApiKey` (antes só a mestra); base para F3-02.
+- Atenção: `npm run dev` não define `NODE_ENV`; com `APP_API_KEY` vazia no `.env` local, as rotas com chave respondem 500.
+- Validação: src/tests/apiKeyAuth.test.ts (9 testes); lint OK.
+
+## 2026-12-13 — F1-07 Rotas avulsas do server.ts (PARCIAL — BLOQUEADA)
+- Branch: fix/fase-1-admin-auth
+- Feito: `/api/upload` e `/api/fetch-html` (incluída, chamada pelo `recipeService.scrapeRecipe`) → `authenticateFirebase`. `GET /api/library` → público (todo visitante já tinha acesso via chave do bundle). `POST/PUT/DELETE /api/library` → `authenticateFirebase` + `requireRole('ADMIN')`. `/api/telemetry/heartbeat` e `/pageview` → `authenticateFirebase`, `uid` do token (o do body é ignorado).
+- Frontend: uploads em Acervo, AlchemistPanel, Categories, RecipeDetail (2), Submit; TelemetryTracker (deixa de mandar `uid`); libraryService (GET sem cabeçalho, gravações com Bearer).
+- Pendente (ver PERGUNTAS.md): `/api/presence` (sem auth hoje; `sendBeacon` não envia cabeçalho) e `/api/avatars/:uid` (chamada sem login e para perfil alheio).
+- Efeito: "WhatsApp (PDF)" em RecipeDetail passa a exigir login (o PDF é enviado por `/api/upload`).
+- Validação: lint OK; testes OK. Não há teste automatizado de `server.ts` (o arquivo sobe o servidor ao ser importado).
+
+## 2026-12-13 — F1-06 Helper de autenticação no frontend
+- Branch: fix/fase-1-admin-auth
+- Arquivos: src/lib/authHeaders.ts (novo: `getAuthToken`, `getAuthHeaders({ json })`). Removidas 3 cópias idênticas de `getAuthHeaders` (apiKeysService, ingredientAdminService, recipeService).
+- Trocados para Bearer todos os chamadores de rotas de admin: AdminDashboard (uploads), AdminAvataresSelos (7), AdminKnowledgeWallet (2, também sem `localStorage.app_api_key`/`'development_key'`), AdminUsageRanking, ManageRecipes (check-keys), loungeService.getAnalyticsData, recipeService.scrapeRecipe, MemberService.syncCustomClaim (agora chama `POST /api/admin/users/:uid/role`).
+- Fora do escopo (pergunta aberta): 14 arquivos ainda usam `VITE_APP_API_KEY` em rotas não-admin (lounge, chat, gamificação, avatares, presença etc.).
+- Validação: `grep` — nenhum chamador de `/api/admin` usa mais a chave; lint OK; testes OK.
+
+## 2026-12-13 — F1-05 Rota de troca de papel com auditoria (código pronto; migração NÃO aplicada)
+- Branch: fix/fase-1-admin-auth
+- Arquivos: prisma/schema.prisma (modelo `AdminAuditLog`); prisma/migrations/20261213120000_admin_audit_log/migration.sql (só `CREATE TABLE` + 2 índices, gerado com `prisma migrate diff` contra o banco); specs/ERD.md (regenerado pelo `prisma generate`); src/infra/services/roleService.ts (novo); rota `POST /api/admin/users/:uid/role` no adminRouter.
+- Regras: papel validado contra o enum `Role` (400); usuário inexistente 404; impede remover o último ADMIN (409); Postgres + auditoria numa transação; limpa cache do `requireRole`; espelha `{ role }` no custom claim preservando os demais. Conta só Supabase (sem usuário no Firebase Auth) → `claimSynced: false`. Falha no Firebase não desfaz o Postgres.
+- Antes: `prisma migrate status` → em dia (1 migração); `migrate diff` banco × schema → vazio (o projeto vinha usando `db push`).
+- Falta (humano): aplicar a migração. Até lá a rota responde 500 (tabela inexistente).
+- Validação: src/tests/roleService.test.ts (6 testes); lint OK.
+
+## 2026-12-13 — F1-04 Auth + papel nas rotas de admin
+- Branch: fix/fase-1-admin-auth
+- Arquivos: adminRouter.ts (16 rotas: `authenticateAPI` → `authenticateFirebase, requireRole('ADMIN')`); apiKeysRouter.ts (3) e adminIngredientsRouter.ts (9): `requireAdmin` local removido, trocado por `requireRole('ADMIN')`.
+- Validação: script com as rotas montadas: sem nada → 401; só `x-api-key` (chave do `.env`) → 401, em analytics, rebuild-index, usage-ranking, api-keys, ingredients/pending. lint OK; testes OK.
+- Efeito: `rebuild-index` não pode mais ser chamado por curl com `x-api-key` (specs/001 e walkthroughs citam isso); agora exige token de ADMIN.
+
+## 2026-12-13 — F1-03 Migração de papéis
+- Branch: fix/fase-1-admin-auth
+- Arquivos: scripts/migrate-roles.ts (novo; `--dry-run`; e-mail configurável por `BOOTSTRAP_ADMIN_EMAIL`).
+- Saída do dry-run (somente leitura, banco Supabase): contagem `{ ADMIN: 3, USER: 25, COLLABORATOR: 7 }`; o e-mail administrador já é ADMIN → nada a gravar. Contas ADMIN: `sa***@gmail.com` (sagacitas sistemas), `al***@gmail.com` (Alquimist Master), `al***@gmail.com` (alquimista master) → revisar no F0-06.
+- Execução real não foi necessária.
+
+## 2026-12-13 — F1-02 requireRole
+- Branch: fix/fase-1-admin-auth
+- Arquivos: src/infra/middlewares/requireRole.ts (novo; papel de `User.role` buscado por `User.uid`; cache 60 s; `clearRoleCache`); src/tests/requireRole.test.ts (7 testes).
+- Validação: lint OK; testes OK (10).
+
+## 2026-12-13 — F1-01 Ordem de middlewares
+- Branch: fix/fase-1-admin-auth
+- Arquivos: server.ts — `cors()` e `express.json()` movidos para antes dos routers admin, lounge, chat e gamification.
+- Validação: script com o `gamificationRouter` real, `POST /event` com `{"eventType":"X"}`: ordem antiga → `Cannot destructure property 'uid' of 'req.body' as it is undefined`, sem cabeçalho CORS; ordem nova → 400 "uid and eventType are required", CORS `*`. lint OK; testes OK.
+- Reiniciar o servidor (`npm run dev:repair`) após esta fase.
+
 ## 2026-12-13 — F0-07 Remover valor literal da chave do código (achado novo)
 - Branch: fix/fase-0-contencao
 - Arquivos: src/components/RAGAssistant.tsx (2 ocorrências), src/pages/Lounge.tsx (1): fallback literal trocado por `''`.

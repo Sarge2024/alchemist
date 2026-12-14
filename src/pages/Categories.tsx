@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Pencil, Loader2 } from 'lucide-react';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 const CATEGORIES_DETAILED = [
   { 
@@ -129,9 +130,7 @@ export default function Categories() {
     try {
       const response = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formDataUpload,
       });
       const data = await response.json();

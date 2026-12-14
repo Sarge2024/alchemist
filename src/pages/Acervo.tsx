@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { libraryService, LibraryItem, LibraryItemType } from '../infra/services/libraryService';
 import { useAuth } from '../context/AuthContext';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 const TYPE_CONFIG = {
   pdf: { icon: FileText, color: 'text-red-500', bg: 'bg-red-50', label: 'Artigo PDF' },
@@ -78,9 +79,7 @@ export default function Acervo() {
     try {
       const response = await fetch("/api/upload", {
         method: "POST",
-        headers: {
-          "X-API-KEY": (import.meta.env.VITE_APP_API_KEY as string) || ""
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: uploadData
       });
 

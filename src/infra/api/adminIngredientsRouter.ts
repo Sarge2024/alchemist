@@ -1,26 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../prisma/client';
 import { authenticateFirebase } from '../auth/firebaseAuthMiddleware';
+import { requireRole } from '../middlewares/requireRole';
 
 export const adminIngredientsRouter = Router();
 
-// Função auxiliar para verificar permissão de ADMIN
-const requireAdmin = async (req: any, res: Response, next: any) => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { uid: req.user.uid }
-    });
-    if (!user || user.role !== 'ADMIN') {
-      return res.status(403).json({ error: 'Acesso negado. Apenas administradores podem gerenciar ingredientes.' });
-    }
-    next();
-  } catch (error) {
-    res.status(500).json({ error: 'Erro ao verificar permissões.' });
-  }
-};
 
 // GET /api/admin/ingredients/pending — Listar ingredientes órfãos/NOT_FOUND
-adminIngredientsRouter.get('/admin/ingredients/pending', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.get('/admin/ingredients/pending', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const pendingItems = await prisma.globalFoodItem.findMany({
       where: {
@@ -44,7 +31,7 @@ adminIngredientsRouter.get('/admin/ingredients/pending', authenticateFirebase, r
 });
 
 // GET /api/admin/ingredients — Listar todos os ingredientes (Base proprietária)
-adminIngredientsRouter.get('/admin/ingredients', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.get('/admin/ingredients', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const items = await prisma.globalFoodItem.findMany({
       where: {
@@ -65,7 +52,7 @@ adminIngredientsRouter.get('/admin/ingredients', authenticateFirebase, requireAd
 });
 
 // GET /api/admin/ingredients/search-external — Buscar na USDA para pareamento
-adminIngredientsRouter.get('/admin/ingredients/search-external', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.get('/admin/ingredients/search-external', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { query } = req.query;
     if (!query || typeof query !== 'string') {
@@ -114,7 +101,7 @@ adminIngredientsRouter.get('/admin/ingredients/search-external', authenticateFir
 });
 
 // POST /api/admin/ingredients — Criar novo ingrediente manualmente
-adminIngredientsRouter.post('/admin/ingredients', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.post('/admin/ingredients', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { 
       name,
@@ -164,7 +151,7 @@ adminIngredientsRouter.post('/admin/ingredients', authenticateFirebase, requireA
 });
 
 // PUT /api/admin/ingredients/:id — Atualizar/Parear ingrediente
-adminIngredientsRouter.put('/admin/ingredients/:id', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.put('/admin/ingredients/:id', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { 
@@ -211,7 +198,7 @@ adminIngredientsRouter.put('/admin/ingredients/:id', authenticateFirebase, requi
 });
 
 // POST /api/admin/ingredients/merge — Mesclar ingredientes duplicados
-adminIngredientsRouter.post('/admin/ingredients/merge', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.post('/admin/ingredients/merge', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { survivorId, duplicateIds } = req.body;
     
@@ -241,7 +228,7 @@ adminIngredientsRouter.post('/admin/ingredients/merge', authenticateFirebase, re
 });
 
 // DELETE /api/admin/ingredients/:id — Remover ingrediente
-adminIngredientsRouter.delete('/admin/ingredients/:id', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.delete('/admin/ingredients/:id', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     await prisma.globalFoodItem.delete({
@@ -255,7 +242,7 @@ adminIngredientsRouter.delete('/admin/ingredients/:id', authenticateFirebase, re
 });
 
 // GET /api/admin/ingredients/search-taco — Buscar na TACO para pareamento
-adminIngredientsRouter.get('/admin/ingredients/search-taco', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.get('/admin/ingredients/search-taco', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { query } = req.query;
     if (!query || typeof query !== 'string') {
@@ -281,7 +268,7 @@ adminIngredientsRouter.get('/admin/ingredients/search-taco', authenticateFirebas
 });
 
 // POST /api/admin/ingredients/:id/taco-mapping — Parear GlobalFoodItem com TacoIngredient
-adminIngredientsRouter.post('/admin/ingredients/:id/taco-mapping', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+adminIngredientsRouter.post('/admin/ingredients/:id/taco-mapping', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params; // globalFoodItemId
     const { mappings } = req.body; // array of { tacoIngredientId, preparationType, isDefault }

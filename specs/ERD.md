@@ -222,6 +222,16 @@ MESTRE_ALQUIMISTA MESTRE_ALQUIMISTA
     }
   
 
+  "AdminAuditLog" {
+    String id "🗝️"
+    String actorUid 
+    String action 
+    String targetUid "❓"
+    Json payload "❓"
+    DateTime createdAt 
+    }
+  
+
   "TacoIngredient" {
     Int id "🗝️"
     String categoryName 

@@ -123,23 +123,27 @@ import adminRouter from './src/infra/api/adminRouter';
 import loungeRouter from './src/infra/api/loungeRouter';
 import chatRouter from './src/infra/api/chatRouter';
 import gamificationRouter from './src/infra/api/gamificationRouter';
-import { authenticateAPI } from './src/infra/middlewares/authenticateAPI';
+import { apiKeyAuth } from './src/infra/middlewares/apiKeyAuth';
+import { authenticateFirebase } from './src/infra/auth/firebaseAuthMiddleware';
+import { requireRole } from './src/infra/middlewares/requireRole';
 import { upload } from './src/infra/middlewares/uploadMiddleware';
 
 const app = express();
-
-app.use('/api/admin', adminRouter);
-app.use('/api/lounge', loungeRouter);
-app.use('/api/chat', chatRouter);
-app.use('/api/gamification', gamificationRouter);
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 11000;
 
+// CORS e parse de JSON precisam vir antes de qualquer router de /api,
+// senão esses routers recebem req.body vazio e respostas sem cabeçalho CORS.
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key']
 }));
 app.use(express.json());
+
+app.use('/api/admin', adminRouter);
+app.use('/api/lounge', loungeRouter);
+app.use('/api/chat', chatRouter);
+app.use('/api/gamification', gamificationRouter);
 registerMcpRoutes(app);
 
 // Monta rotas de Receitas e Ingredientes (internas, com Firebase Auth)
@@ -209,7 +213,7 @@ app.use(express.static(path.resolve(process.cwd(), 'public'), {
 }));
 
 // API Route for File Upload
-app.post("/api/upload", authenticateAPI, (req, res) => {
+app.post("/api/upload", authenticateFirebase, (req, res) => {
   upload.single("image")(req, res, async (err) => {
     if (err) {
       console.error("[Upload] Multer error:", err);
@@ -259,7 +263,7 @@ app.post("/api/upload", authenticateAPI, (req, res) => {
 
 
 // API Route for Fetching HTML (proxy to avoid CORS)
-app.post("/api/fetch-html", authenticateAPI, async (req, res) => {
+app.post("/api/fetch-html", authenticateFirebase, async (req, res) => {
   let { url, autoDownloadImage } = req.body;
   if (!url) {
     return res.status(400).json({ error: "URL is required" });
@@ -402,7 +406,7 @@ app.post("/api/fetch-html", authenticateAPI, async (req, res) => {
 
 
 // Endpoint para retornar os avatares permitidos de acordo com o nível do usuário
-app.get("/api/avatars/:uid", authenticateAPI, async (req, res) => {
+app.get("/api/avatars/:uid", apiKeyAuth, async (req, res) => {
   try {
     const { uid } = req.params;
     
@@ -486,7 +490,8 @@ app.get("/api/avatars/:uid", authenticateAPI, async (req, res) => {
 // ==========================================
 
 // Listar Acervo
-app.get("/api/library", authenticateAPI, async (req, res) => {
+// Leitura pública do acervo; gravações só para ADMIN (F1-07)
+app.get("/api/library", async (req, res) => {
   console.log("[API Library] GET request received");
   try {
     const items = await prisma.libraryItem.findMany({
@@ -501,7 +506,7 @@ app.get("/api/library", authenticateAPI, async (req, res) => {
 });
 
 // Criar Item no Acervo
-app.post("/api/library", authenticateAPI, async (req, res) => {
+app.post("/api/library", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const { title, description, type, category, tags, url, thumbnail, author } = req.body;
     
@@ -535,7 +540,7 @@ app.post("/api/library", authenticateAPI, async (req, res) => {
 });
 
 // Atualizar Item no Acervo
-app.put("/api/library/:id", authenticateAPI, async (req, res) => {
+app.put("/api/library/:id", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const { id } = req.params;
     const { title, description, type, category, tags, url, thumbnail, author } = req.body;
@@ -558,7 +563,7 @@ app.put("/api/library/:id", authenticateAPI, async (req, res) => {
 });
 
 // Deletar Item no Acervo
-app.delete("/api/library/:id", authenticateAPI, async (req, res) => {
+app.delete("/api/library/:id", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const { id } = req.params;
     await prisma.libraryItem.delete({ where: { id } });
@@ -577,10 +582,11 @@ app.delete("/api/library/:id", authenticateAPI, async (req, res) => {
 // MÓDULO: TELEMETRIA & RANKING DE USO
 // ==========================================
 
-app.post("/api/telemetry/heartbeat", authenticateAPI, async (req, res) => {
+app.post("/api/telemetry/heartbeat", authenticateFirebase, async (req: any, res) => {
   try {
-    const { uid, durationSeconds } = req.body;
-    if (!uid) return res.status(400).json({ error: "uid required" });
+    // uid vem do token, nunca do body (F1-07)
+    const uid: string = req.user.uid;
+    const { durationSeconds } = req.body;
 
     const user = await prisma.user.findUnique({ where: { uid } });
     if (!user) return res.status(404).json({ error: "user not found" });
@@ -619,10 +625,12 @@ app.post("/api/telemetry/heartbeat", authenticateAPI, async (req, res) => {
   }
 });
 
-app.post("/api/telemetry/pageview", authenticateAPI, async (req, res) => {
+app.post("/api/telemetry/pageview", authenticateFirebase, async (req: any, res) => {
   try {
-    const { uid, path } = req.body;
-    if (!uid || !path) return res.status(400).json({ error: "uid and path required" });
+    // uid vem do token, nunca do body (F1-07)
+    const uid: string = req.user.uid;
+    const { path } = req.body;
+    if (!path) return res.status(400).json({ error: "path required" });
 
     const user = await prisma.user.findUnique({ where: { uid } });
     if (!user) return res.status(404).json({ error: "user not found" });

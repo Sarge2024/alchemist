@@ -1,24 +1,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma/client';
+import { apiKeyAuth } from '../middlewares/apiKeyAuth';
 
 export const publicIngredientsRouter = Router();
 
-// Middleware: API Key authentication (same pattern as publicRecipesRouter)
-const authenticateApiKey = (req: Request, res: Response, next: NextFunction) => {
-  const apiKey = process.env.APP_API_KEY;
-  if (!apiKey || apiKey === '' || apiKey === 'your_app_api_key_here') {
-    return next(); // Dev mode bypass
-  }
 
-  const clientKey = req.headers['x-api-key'];
-  if (clientKey === apiKey) {
-    return next();
-  }
-
-  res.status(401).json({ error: 'Unauthorized: Invalid or missing API Key' });
-};
-
-publicIngredientsRouter.use(authenticateApiKey);
+publicIngredientsRouter.use(apiKeyAuth);
 
 // ──────────────────────────────────────────────────────────
 // GET /ingredients — List all validated ingredients (excludes NOT_FOUND)

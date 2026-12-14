@@ -32,6 +32,7 @@ import AdminMercado from './AdminMercado';
 
 import { AdminUsageRanking } from './AdminUsageRanking';
 import { AdminKnowledgeWallet } from './AdminKnowledgeWallet';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 // Dados baseados no JSON fornecido
 const menuItems = [
@@ -116,9 +117,7 @@ export default function AlchemistPanel() {
       
       const res = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'x-api-key': import.meta.env.VITE_APP_API_KEY || ''
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formData
       });
       

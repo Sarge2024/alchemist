@@ -257,6 +257,20 @@ model ApiKey {
   isActive   Boolean   @default(true)
 }
 
+/// Auditoria de ações administrativas (ex.: troca de papel). Sem relação com
+/// User de propósito: o registro sobrevive à exclusão do usuário.
+model AdminAuditLog {
+  id        String   @id @default(uuid())
+  actorUid  String
+  action    String
+  targetUid String?
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  @@index([targetUid])
+  @@index([createdAt])
+}
+
 model TacoIngredient {
   id                    Int                         @id
   categoryName          String

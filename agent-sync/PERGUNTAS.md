@@ -29,3 +29,32 @@ O agente registra aqui; o humano responde logo abaixo de cada item.
 
 ## [F0-01] Troca de papel pelo painel fica parcialmente quebrada até F1-05 — INFORMATIVO
 `MemberService.updateMemberRole` grava o papel no Firestore e em seguida chama `/api/admin/set-role`, que agora responde 403. O papel muda no Firestore, mas o custom claim não. A tela mostra erro. Comportamento esperado da contenção; resolvido no F1-05.
+
+## [F1-05] Aplicar a migração `AdminAuditLog` no banco — ABERTA
+**Pergunta:** Posso aplicar a migração (ou você aplica)?
+**Contexto:** `prisma/migrations/20261213120000_admin_audit_log/migration.sql` só cria a tabela `AdminAuditLog` e 2 índices; não altera dados. O `DATABASE_URL` do `.env` aponta para o Postgres do Supabase (produção). O projeto vinha usando `db push`, mas o histórico de migrações está em dia (`migrate status` OK), então `npx prisma migrate deploy` aplica só esta. Até aplicar, `POST /api/admin/users/:uid/role` responde 500.
+**Opções:** A) `npx prisma migrate deploy` (recomendado). B) `npx prisma db push`.
+**Resposta (humano):**
+
+## [F1-07] `/api/presence` não tem autenticação e o `sendBeacon` não manda cabeçalho — ABERTA
+**Pergunta:** Como autenticar a presença?
+**Contexto:** hoje qualquer pessoa pode chamar `POST /api/presence` com qualquer `uid` e marcar online/offline, além de sobrescrever `displayName`, `email` e `photoURL` desse usuário no Firestore (`server.ts` ~163). O `AuthContext.tsx` usa `fetch` normal e, no `beforeunload`, `navigator.sendBeacon`, que não envia `Authorization`.
+**Opções:**
+- A) (recomendada) `authenticateFirebase` aceita também o token no corpo (`accessToken`) só nesta rota; o `AuthContext` guarda o token atual num ref e o inclui no beacon. `uid`/`email` vêm do token; o body só define `isOnline` (e nome/foto do próprio usuário).
+- B) Exigir token no `fetch` normal e aceitar o beacon sem token só para `isOnline: false` (risco: qualquer um derruba a presença de outro).
+**Resposta (humano):**
+
+## [F1-07] `/api/avatars/:uid` é chamada sem login e para perfil de outra pessoa — ABERTA
+**Pergunta:** A regra "usuário logado e uid do token" quebra dois usos. Qual seguir?
+**Contexto:** `RegisterCollaborator.tsx` chama `/api/avatars/new` sem login para mostrar os avatares de nível 1; `Profile.tsx` chama com `targetUid` (perfil visitado). A rota só lista o catálogo de avatares liberados por nível (dado pouco sensível).
+**Opções:** A) (recomendada) Rota pública só leitura, sem chave; com token, usa o nível do próprio usuário e ignora o `:uid`. B) Exigir login e usar sempre o uid do token (cadastro sem login e perfil alheio mostram só os avatares de nível 1).
+**Resposta (humano):**
+
+## [F1-07] "WhatsApp (PDF)" passou a exigir login — ABERTA
+**Pergunta:** Aceitar que visitantes não compartilhem o PDF da receita?
+**Contexto:** `RecipeDetail.sharePDFToWhatsApp` gera o PDF e o envia por `/api/upload`, que agora exige usuário logado. O menu de compartilhar aparece para visitantes. Abrir o upload para anônimos reabre o abuso de armazenamento.
+**Opções:** A) Aceitar e esconder/desabilitar o botão PDF para visitantes. B) Rota anônima separada só para PDF, com limite de tamanho e rate limit (F3-04).
+**Resposta (humano):**
+
+## [ambiente] Node 20 local quebra o cliente Supabase no servidor — INFORMATIVO
+Ao importar `src/lib/supabase.ts` no Node v20.20.2 local, o `@supabase/supabase-js` lança "Node.js 20 detected without native WebSocket support". O servidor (`npm run dev`) importa esse arquivo via `firebaseAuthMiddleware`. Nos testes contornei com `ws`. Recomendo Node 22+ local (Node 20 está fora de suporte e a Vercel já recusa deploys com ele). Não alterei nada nisso.

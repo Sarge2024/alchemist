@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Trophy, Clock, FileText, Target, Loader2, ArrowLeft } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { getAssetUrl } from '../lib/assets';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 interface RankingUser {
   id: string;
@@ -26,11 +27,8 @@ export function AdminUsageRanking() {
   const fetchRanking = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('app_api_key') || import.meta.env.VITE_APP_API_KEY || 'development_key';
       const res = await fetch('/api/admin/usage-ranking', {
-        headers: {
-          'x-api-key': token
-        }
+        headers: await getAuthHeaders({ json: false })
       });
       const data = await res.json();
       if (data.success && data.ranking) {

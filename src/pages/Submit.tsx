@@ -8,6 +8,7 @@ import { userService } from '../infra/services/userService';
 import { AnimatePresence } from 'motion/react';
 import { UserPlus, CheckCircle2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 export default function Submit() {
   const { id } = useParams();
@@ -145,9 +146,7 @@ export default function Submit() {
     try {
       const response = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formDataUpload,
       });
       const data = await response.json();

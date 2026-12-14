@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 const HEARTBEAT_INTERVAL_MS = 60000; // 60 segundos
 
@@ -16,12 +17,8 @@ export const TelemetryTracker: React.FC = () => {
         try {
           await fetch('/api/telemetry/pageview', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': import.meta.env.VITE_APP_API_KEY || 'development_key'
-            },
+            headers: await getAuthHeaders(),
             body: JSON.stringify({
-              uid: user.uid,
               path: location.pathname + location.search
             })
           });
@@ -44,12 +41,8 @@ export const TelemetryTracker: React.FC = () => {
       try {
         await fetch('/api/telemetry/heartbeat', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': import.meta.env.VITE_APP_API_KEY || 'development_key'
-          },
+          headers: await getAuthHeaders(),
           body: JSON.stringify({
-            uid: user.uid,
             durationSeconds: HEARTBEAT_INTERVAL_MS / 1000
           })
         });

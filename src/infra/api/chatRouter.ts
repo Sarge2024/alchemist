@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateAPI } from '../middlewares/authenticateAPI';
+import { apiKeyAuth } from '../middlewares/apiKeyAuth';
 import { upload } from '../middlewares/uploadMiddleware';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { prisma } from '../prisma/client';
@@ -14,7 +14,7 @@ import { FastRoutingService } from '../services/fastRoutingService';
 
 const router = Router();
 
-router.get("/history", authenticateAPI, async (req, res) => {
+router.get("/history", apiKeyAuth, async (req, res) => {
   try {
     const userId = req.query.userId as string;
     if (!userId) {
@@ -45,7 +45,7 @@ router.get("/history", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/ask", authenticateAPI, async (req, res) => {
+router.post("/ask", apiKeyAuth, async (req, res) => {
   try {
     const { question, history, userId, userName } = req.body;
     if (!question) {
@@ -89,7 +89,7 @@ router.post("/ask", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/quick-route", authenticateAPI, async (req, res) => {
+router.post("/quick-route", apiKeyAuth, async (req, res) => {
   try {
     const { topic } = req.body;
     if (!topic) {

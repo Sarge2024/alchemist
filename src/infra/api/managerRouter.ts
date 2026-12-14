@@ -1,26 +1,13 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma/client';
 import { formatRecipeResponse } from './formatRecipeResponse';
+import { apiKeyAuth } from '../middlewares/apiKeyAuth';
 
 export const managerRouter = Router();
 
-// Middleware: API Key authentication (reuses APP_API_KEY)
-const authenticateApiKey = (req: Request, res: Response, next: NextFunction) => {
-  const apiKey = process.env.APP_API_KEY;
-  if (!apiKey || apiKey === '' || apiKey === 'your_app_api_key_here') {
-    return next(); // Dev mode bypass
-  }
-
-  const clientKey = req.headers['x-api-key'];
-  if (clientKey === apiKey) {
-    return next();
-  }
-
-  res.status(401).json({ error: 'Unauthorized: Invalid or missing API Key' });
-};
 
 // Apply API Key auth to all routes in this router
-managerRouter.use(authenticateApiKey);
+managerRouter.use(apiKeyAuth);
 
 // ──────────────────────────────────────────────────────────
 // GET /recipes — List recipes with pagination

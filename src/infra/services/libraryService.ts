@@ -3,6 +3,7 @@
  * Serviço de infraestrutura para gestão do Acervo Digital.
  * Interface com a API Express (PostgreSQL) para persistência de itens do acervo (LibraryItem).
  */
+import { getAuthHeaders } from '../../lib/authHeaders';
 
 export type LibraryItemType = 'pdf' | 'ebook' | 'presentation' | 'infographic';
 
@@ -20,19 +21,11 @@ export interface LibraryItem {
   updatedAt?: string | Date;
 }
 
-const getHeaders = () => {
-  return {
-    'Content-Type': 'application/json',
-    'x-api-key': (import.meta.env.VITE_APP_API_KEY as string) || ''
-  };
-};
 
 export const libraryService = {
   async getItems(): Promise<LibraryItem[]> {
     try {
-      const response = await fetch('/api/library', {
-        headers: getHeaders()
-      });
+      const response = await fetch('/api/library');
       if (!response.ok) throw new Error('Falha ao buscar itens do acervo');
       const data = await response.json();
       return data;
@@ -46,7 +39,7 @@ export const libraryService = {
     try {
       const response = await fetch('/api/library', {
         method: 'POST',
-        headers: getHeaders(),
+        headers: await getAuthHeaders(),
         body: JSON.stringify(item)
       });
       if (!response.ok) throw new Error('Falha ao adicionar item ao acervo');
@@ -62,7 +55,7 @@ export const libraryService = {
     try {
       const response = await fetch(`/api/library/${id}`, {
         method: 'DELETE',
-        headers: getHeaders()
+        headers: await getAuthHeaders()
       });
       if (!response.ok) throw new Error('Falha ao deletar item do acervo');
       return true;
@@ -76,7 +69,7 @@ export const libraryService = {
     try {
       const response = await fetch(`/api/library/${id}`, {
         method: 'PUT',
-        headers: getHeaders(),
+        headers: await getAuthHeaders(),
         body: JSON.stringify(item)
       });
       if (!response.ok) throw new Error('Falha ao atualizar item do acervo');

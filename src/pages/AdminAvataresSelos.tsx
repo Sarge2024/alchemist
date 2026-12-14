@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Loader2, Plus, Trash2, Image as ImageIcon, Shield, Award, Upload, ArrowUpDown, Search, Hourglass } from 'lucide-react';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 export default function AdminAvataresSelos() {
   const [avatars, setAvatars] = useState<any[]>([]);
@@ -67,9 +68,7 @@ export default function AdminAvataresSelos() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const headers: Record<string, string> = {
-        'x-api-key': import.meta.env.VITE_APP_API_KEY || ''
-      };
+      const headers = await getAuthHeaders({ json: false });
 
       const [resAvatars, resBadges] = await Promise.all([
         fetch('/api/admin/avatars', { headers }),
@@ -106,7 +105,7 @@ export default function AdminAvataresSelos() {
 
         const res = await fetch('/api/admin/avatars', {
           method: 'POST',
-          headers: { 'x-api-key': import.meta.env.VITE_APP_API_KEY || '' },
+          headers: await getAuthHeaders({ json: false }),
           body: formData
         });
 
@@ -144,7 +143,7 @@ export default function AdminAvataresSelos() {
 
       const res = await fetch('/api/admin/badges', {
         method: 'POST',
-        headers: { 'x-api-key': import.meta.env.VITE_APP_API_KEY || '' },
+        headers: await getAuthHeaders({ json: false }),
         body: formData
       });
 
@@ -169,7 +168,7 @@ export default function AdminAvataresSelos() {
     try {
       await fetch(`/api/admin/avatars/${id}`, {
         method: 'DELETE',
-        headers: { 'x-api-key': import.meta.env.VITE_APP_API_KEY || '' }
+        headers: await getAuthHeaders({ json: false })
       });
       setSelectedAvatarIds(prev => prev.filter(x => x !== id));
       fetchData();
@@ -198,7 +197,7 @@ export default function AdminAvataresSelos() {
 
     setLoading(true);
     try {
-      const headers = { 'x-api-key': import.meta.env.VITE_APP_API_KEY || '' };
+      const headers = await getAuthHeaders({ json: false });
       await Promise.all(
         selectedAvatarIds.map(id =>
           fetch(`/api/admin/avatars/${id}`, {
@@ -222,7 +221,7 @@ export default function AdminAvataresSelos() {
     try {
       await fetch(`/api/admin/badges/${id}`, {
         method: 'DELETE',
-        headers: { 'x-api-key': import.meta.env.VITE_APP_API_KEY || '' }
+        headers: await getAuthHeaders({ json: false })
       });
       fetchData();
     } catch (err) {
@@ -287,7 +286,7 @@ export default function AdminAvataresSelos() {
 
       const res = await fetch(endpoint, {
         method: 'PUT',
-        headers: { 'x-api-key': import.meta.env.VITE_APP_API_KEY || '' },
+        headers: await getAuthHeaders({ json: false }),
         body: formData
       });
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, Check, Loader2, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 interface UnansweredQuery {
   id: string;
@@ -24,11 +25,8 @@ export function AdminKnowledgeWallet() {
   const fetchQueries = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('app_api_key') || import.meta.env.VITE_APP_API_KEY || 'development_key';
       const res = await fetch('/api/admin/unanswered-queries', {
-        headers: {
-          'x-api-key': token
-        }
+        headers: await getAuthHeaders({ json: false })
       });
       const data = await res.json();
       if (data.success && data.queries) {
@@ -44,13 +42,9 @@ export function AdminKnowledgeWallet() {
   const handleUpdateStatus = async (id: string, status: string) => {
     try {
       setUpdating(id);
-      const token = localStorage.getItem('app_api_key') || import.meta.env.VITE_APP_API_KEY || 'development_key';
       const res = await fetch(`/api/admin/unanswered-queries/${id}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': token
-        },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({ status })
       });
       const data = await res.json();

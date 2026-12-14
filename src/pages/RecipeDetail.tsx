@@ -20,6 +20,7 @@ import { ShareIncentive } from '../components/ShareIncentive';
 
 import { ASSETS, getAssetUrl } from '../lib/assets';
 import { findGramEquivalent, smartConvertUnit, findUnitEquivalent } from '../lib/culinaryMath';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 const MOCK_RECIPES_DETAIL: Record<string, Recipe> = {
   'tapioca-rendada': {
@@ -453,9 +454,7 @@ export default function RecipeDetail() {
       
       const uploadRes = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formData
       });
       
@@ -609,9 +608,7 @@ export default function RecipeDetail() {
     try {
       const response = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formData,
       });
       const data = await response.json();

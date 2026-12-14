@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { UserProfile } from './userService';
+import { getAuthHeaders } from '../../lib/authHeaders';
 
 /**
  * MemberService
@@ -93,13 +94,10 @@ export const MemberService = {
    * através de uma chamada ao nosso backend seguro.
    */
   async syncCustomClaim(uid: string, role: string): Promise<void> {
-    const response = await fetch('/api/admin/set-role', {
+    const response = await fetch(`/api/admin/users/${encodeURIComponent(uid)}/role`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-      },
-      body: JSON.stringify({ uid, role })
+      headers: await getAuthHeaders(),
+      body: JSON.stringify({ role })
     });
 
     if (!response.ok) {

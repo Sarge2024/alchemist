@@ -1,5 +1,4 @@
-import { auth } from '../../lib/firebase';
-import { supabase } from '../../lib/supabase';
+import { getAuthHeaders } from '../../lib/authHeaders';
 
 export interface ApiKey {
   id: string;
@@ -10,32 +9,6 @@ export interface ApiKey {
   isActive: boolean;
 }
 
-const getAuthHeaders = async () => {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  
-  let token: string | undefined;
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    token = session?.access_token;
-  } catch (err) {
-    console.warn('Erro ao obter token do Supabase:', err);
-  }
-
-  if (!token) {
-    try {
-      token = await auth.currentUser?.getIdToken();
-    } catch (err) {
-      console.warn('Erro ao obter token do Firebase:', err);
-    }
-  }
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return headers;
-};
 
 export const apiKeysService = {
   async getAllKeys(): Promise<ApiKey[]> {

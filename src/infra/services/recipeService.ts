@@ -22,6 +22,7 @@ import { db, auth } from '../../lib/firebase';
 import { supabase } from '../../lib/supabase';
 import { geminiService } from './geminiService';
 import { ASSETS } from '../../lib/assets';
+import { getAuthHeaders } from '../../lib/authHeaders';
 
 export enum OperationType {
   CREATE = 'create',
@@ -157,32 +158,6 @@ export interface Recipe {
 
 const RECIPES_COLLECTION = 'recipes';
 
-const getAuthHeaders = async () => {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  
-  let token: string | undefined;
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    token = session?.access_token;
-  } catch (err) {
-    console.warn('Erro ao obter token do Supabase em recipeService:', err);
-  }
-
-  if (!token) {
-    try {
-      token = await auth.currentUser?.getIdToken();
-    } catch (err) {
-      console.warn('Erro ao obter token do Firebase em recipeService:', err);
-    }
-  }
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return headers;
-};
 
 const mapRecipeResponse = (recipe: any): any => {
   if (!recipe) return null;
@@ -509,10 +484,7 @@ export const recipeService = {
   async scrapeRecipe(url: string): Promise<Partial<Recipe>> {
     const response = await fetch('/api/fetch-html', {
       method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-      },
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ url })
     });
 

@@ -17,6 +17,7 @@ import {
   getDocs
 } from 'firebase/firestore';
 import { db, auth } from '../../lib/firebase';
+import { getAuthHeaders } from '../../lib/authHeaders';
 
 export interface LoungeMessage {
   id: string;
@@ -236,12 +237,9 @@ export const loungeService = {
    * Recupera os dados analíticos consolidados do painel admin.
    */
   async getAnalyticsData() {
-    const apiKey = import.meta.env.VITE_APP_API_KEY;
     const response = await fetch('/api/admin/analytics', {
       method: 'GET',
-      headers: {
-        'x-api-key': apiKey || ''
-      }
+      headers: await getAuthHeaders({ json: false })
     });
 
     if (!response.ok) {

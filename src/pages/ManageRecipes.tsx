@@ -7,6 +7,7 @@ import { geminiService } from '../infra/services/geminiService';
 import { getAvailableGeminiKeys } from '../infra/services/geminiKeyManager';
 import { useAuth } from '../context/AuthContext';
 import { getAssetUrl } from '../lib/assets';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 export default function ManageRecipes() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -79,10 +80,7 @@ export default function ManageRecipes() {
     try {
       const response = await fetch('/api/admin/check-keys', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-KEY': (import.meta.env.VITE_APP_API_KEY as string) || ''
-        }
+        headers: await getAuthHeaders()
       });
       
       const data = await response.json();

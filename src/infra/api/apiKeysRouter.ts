@@ -1,27 +1,14 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../prisma/client';
 import { authenticateFirebase } from '../auth/firebaseAuthMiddleware';
+import { requireRole } from '../middlewares/requireRole';
 import crypto from 'crypto';
 
 export const apiKeysRouter = Router();
 
-// Função auxiliar para verificar permissão de ADMIN (opcional mas recomendado)
-const requireAdmin = async (req: any, res: Response, next: any) => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { uid: req.user.uid }
-    });
-    if (!user || user.role !== 'ADMIN') {
-      return res.status(403).json({ error: 'Acesso negado. Apenas administradores podem gerenciar chaves de API.' });
-    }
-    next();
-  } catch (error) {
-    res.status(500).json({ error: 'Erro ao verificar permissões.' });
-  }
-};
 
 // GET /api/admin/api-keys — Listar todas as chaves de API
-apiKeysRouter.get('/admin/api-keys', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+apiKeysRouter.get('/admin/api-keys', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const apiKeys = await prisma.apiKey.findMany({
       orderBy: { createdAt: 'desc' }
@@ -34,7 +21,7 @@ apiKeysRouter.get('/admin/api-keys', authenticateFirebase, requireAdmin, async (
 });
 
 // POST /api/admin/api-keys — Criar nova chave de API
-apiKeysRouter.post('/admin/api-keys', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+apiKeysRouter.post('/admin/api-keys', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { name } = req.body;
     if (!name) {
@@ -61,7 +48,7 @@ apiKeysRouter.post('/admin/api-keys', authenticateFirebase, requireAdmin, async 
 });
 
 // DELETE /api/admin/api-keys/:id — Revogar/Deletar chave de API
-apiKeysRouter.delete('/admin/api-keys/:id', authenticateFirebase, requireAdmin, async (req: Request, res: Response) => {
+apiKeysRouter.delete('/admin/api-keys/:id', authenticateFirebase, requireRole('ADMIN'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     

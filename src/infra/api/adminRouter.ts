@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { authenticateAPI } from '../middlewares/authenticateAPI';
+import { authenticateFirebase } from '../auth/firebaseAuthMiddleware';
+import { requireRole } from '../middlewares/requireRole';
 import { upload } from '../middlewares/uploadMiddleware';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { prisma } from '../prisma/client';
@@ -13,11 +14,12 @@ import path from 'path';
 import { put } from '@vercel/blob';
 import { downloadAndSaveImage, uploadToStorage } from '../utils/imageUtils';
 import { FastRoutingService } from '../services/fastRoutingService';
+import { changeUserRole, RoleChangeError } from '../services/roleService';
 
 
 const router = Router();
 
-router.post("/check-keys", authenticateAPI, async (req, res) => {
+router.post("/check-keys", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const keys = getAvailableGeminiKeys();
     console.log(`[Admin API] Diagnóstico: Verificando ${keys.length} chaves...`);
@@ -40,7 +42,7 @@ router.post("/check-keys", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/migrate-recipe-images", authenticateAPI, async (req, res) => {
+router.post("/migrate-recipe-images", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const db = getFirestore();
     const recipesRef = db.collection('recipes');
@@ -124,7 +126,7 @@ router.post("/migrate-recipe-images", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/sync-recipes-rag", authenticateAPI, async (req, res) => {
+router.post("/sync-recipes-rag", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     await RagBackendService.syncRecipesToPostgreSQL();
     res.json({ success: true, message: "Sincronização de receitas concluída com sucesso." });
@@ -134,7 +136,7 @@ router.post("/sync-recipes-rag", authenticateAPI, async (req, res) => {
   }
 });
 
-router.get("/analytics", authenticateAPI, async (req, res) => {
+router.get("/analytics", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const db = getFirestore();
     const now = new Date();
@@ -313,7 +315,7 @@ router.get("/analytics", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/rebuild-index", authenticateAPI, async (req, res) => {
+router.post("/rebuild-index", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     await FastRoutingService.refreshIndex();
     res.json({ success: true, message: "Índice atualizado com sucesso." });
@@ -323,7 +325,7 @@ router.post("/rebuild-index", authenticateAPI, async (req, res) => {
   }
 });
 
-router.get("/avatars", authenticateAPI, async (req, res) => {
+router.get("/avatars", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const avatars = await prisma.avatarOption.findMany({ orderBy: { criadoEm: 'desc' }});
     res.json(avatars);
@@ -337,7 +339,7 @@ router.get("/avatars", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/avatars", authenticateAPI, upload.single("image"), async (req, res) => {
+router.post("/avatars", authenticateFirebase, requireRole('ADMIN'), upload.single("image"), async (req, res) => {
   try {
     const { codigoAvatar, tierMinimo } = req.body;
     let urlVercelBlob = `https://placehold.co/150x150?text=${codigoAvatar}`;
@@ -377,7 +379,7 @@ router.post("/avatars", authenticateAPI, upload.single("image"), async (req, res
   }
 });
 
-router.delete("/avatars/:id", authenticateAPI, async (req, res) => {
+router.delete("/avatars/:id", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -418,7 +420,7 @@ router.delete("/avatars/:id", authenticateAPI, async (req, res) => {
   }
 });
 
-router.put("/avatars/:id", authenticateAPI, upload.single("image"), async (req, res) => {
+router.put("/avatars/:id", authenticateFirebase, requireRole('ADMIN'), upload.single("image"), async (req, res) => {
   try {
     const { id } = req.params;
     if (!req.file) {
@@ -451,7 +453,7 @@ router.put("/avatars/:id", authenticateAPI, upload.single("image"), async (req, 
   }
 });
 
-router.get("/badges", authenticateAPI, async (req, res) => {
+router.get("/badges", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const badges = await prisma.badge.findMany();
     res.json(badges);
@@ -465,7 +467,7 @@ router.get("/badges", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/badges", authenticateAPI, upload.single("image"), async (req, res) => {
+router.post("/badges", authenticateFirebase, requireRole('ADMIN'), upload.single("image"), async (req, res) => {
   try {
     const { codigo_evento, nome, descricao } = req.body;
     let url_vercel_blob = "/";
@@ -506,7 +508,7 @@ router.post("/badges", authenticateAPI, upload.single("image"), async (req, res)
   }
 });
 
-router.delete("/badges/:id", authenticateAPI, async (req, res) => {
+router.delete("/badges/:id", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     await prisma.badge.delete({ where: { id: req.params.id } });
     res.json({ success: true });
@@ -516,7 +518,7 @@ router.delete("/badges/:id", authenticateAPI, async (req, res) => {
   }
 });
 
-router.put("/badges/:id", authenticateAPI, upload.single("image"), async (req, res) => {
+router.put("/badges/:id", authenticateFirebase, requireRole('ADMIN'), upload.single("image"), async (req, res) => {
   try {
     const { id } = req.params;
     if (!req.file) {
@@ -549,7 +551,7 @@ router.put("/badges/:id", authenticateAPI, upload.single("image"), async (req, r
   }
 });
 
-router.get("/usage-ranking", authenticateAPI, async (req, res) => {
+router.get("/usage-ranking", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const users = await prisma.user.findMany({
       select: {
@@ -593,7 +595,7 @@ router.get("/usage-ranking", authenticateAPI, async (req, res) => {
   }
 });
 
-router.get("/unanswered-queries", authenticateAPI, async (req, res) => {
+router.get("/unanswered-queries", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const queries = await prisma.unansweredQuery.findMany({
       include: {
@@ -608,7 +610,7 @@ router.get("/unanswered-queries", authenticateAPI, async (req, res) => {
   }
 });
 
-router.put("/unanswered-queries/:id", authenticateAPI, async (req, res) => {
+router.put("/unanswered-queries/:id", authenticateFirebase, requireRole('ADMIN'), async (req, res) => {
   try {
     const { status } = req.body;
     const query = await prisma.unansweredQuery.update({
@@ -619,6 +621,24 @@ router.put("/unanswered-queries/:id", authenticateAPI, async (req, res) => {
   } catch (error) {
     console.error("[Admin API] Update unanswered query error:", error);
     res.status(500).json({ error: "Internal error" });
+  }
+});
+
+// POST /api/admin/users/:uid/role — troca de papel com auditoria (F1-05)
+router.post("/users/:uid/role", authenticateFirebase, requireRole('ADMIN'), async (req: any, res) => {
+  try {
+    const result = await changeUserRole({
+      actorUid: req.user.uid,
+      targetUid: req.params.uid,
+      role: req.body?.role,
+    });
+    res.json({ success: true, ...result });
+  } catch (error: any) {
+    if (error instanceof RoleChangeError) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    console.error("[Admin API] Erro ao trocar papel:", error);
+    res.status(500).json({ error: "Erro interno ao trocar papel." });
   }
 });
 

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateAPI } from '../middlewares/authenticateAPI';
+import { apiKeyAuth } from '../middlewares/apiKeyAuth';
 import { upload } from '../middlewares/uploadMiddleware';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { prisma } from '../prisma/client';
@@ -12,7 +12,7 @@ import { getAvailableGeminiKeys } from '../services/geminiKeyManager';
 
 const router = Router();
 
-router.get("/interactions/:uid", authenticateAPI, async (req, res) => {
+router.get("/interactions/:uid", apiKeyAuth, async (req, res) => {
   try {
     const { uid } = req.params;
     const user = await prisma.user.findUnique({ where: { uid } });
@@ -29,7 +29,7 @@ router.get("/interactions/:uid", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/interactions/:uid", authenticateAPI, async (req, res) => {
+router.post("/interactions/:uid", apiKeyAuth, async (req, res) => {
   try {
     const { uid } = req.params;
     const { eventType, count } = req.body;
@@ -67,7 +67,7 @@ router.post("/interactions/:uid", authenticateAPI, async (req, res) => {
   }
 });
 
-router.post("/event", authenticateAPI, async (req, res) => {
+router.post("/event", apiKeyAuth, async (req, res) => {
   try {
     const { uid, eventType } = req.body;
     
@@ -135,7 +135,7 @@ router.post("/event", authenticateAPI, async (req, res) => {
   }
 });
 
-router.get("/profile/:uid", authenticateAPI, async (req, res) => {
+router.get("/profile/:uid", apiKeyAuth, async (req, res) => {
   const { uid } = req.params;
   try {
     // Garantir que o usuário existe no Prisma (Postgres) buscando do Firestore se necessário

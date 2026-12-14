@@ -16,6 +16,7 @@ import { getAssetUrl } from '../lib/assets';
 import { db } from '../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { AdminIngredientsTab } from '../components/AdminIngredientsTab';
+import { getAuthHeaders } from '../lib/authHeaders';
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<string>('recipes');
@@ -206,9 +207,7 @@ export default function AdminDashboard() {
 
       const res = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'x-api-key': import.meta.env.VITE_APP_API_KEY,
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formData,
       });
 
@@ -264,9 +263,7 @@ export default function AdminDashboard() {
 
       const res = await fetch('/api/upload', {
         method: 'POST',
-        headers: {
-          'x-api-key': import.meta.env.VITE_APP_API_KEY,
-        },
+        headers: await getAuthHeaders({ json: false }),
         body: formData,
       });
 
