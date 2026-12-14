@@ -5,6 +5,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { prisma } from '../prisma/client';
 import { geminiService } from '../services/geminiService';
 import { GamificationService } from '../services/GamificationService';
+import { assertEventAllowed, assertDailyLimit, processGuardedEvent, GamificationEventError } from '../services/gamificationGuard';
 import { AtaGeneratorService } from '../services/AtaGeneratorService';
 import { ModerationService } from '../services/ModerationService';
 import { RagBackendService } from '../services/ragBackendService';
@@ -75,6 +76,10 @@ router.post("/event", apiKeyAuth, async (req, res) => {
       return res.status(400).json({ error: "uid and eventType are required" });
     }
 
+    // Lista fechada de eventos aceitos do cliente + limite diário (F2-04)
+    assertEventAllowed(eventType, 'client');
+    await assertDailyLimit(uid, eventType);
+
     // Garantir que o usuário existe no Prisma (Postgres) buscando do Firestore se necessário
     let user = await prisma.user.findUnique({ where: { uid } });
     if (!user) {
@@ -110,7 +115,7 @@ router.post("/event", apiKeyAuth, async (req, res) => {
       }
     }
 
-    const result = await GamificationService.processEvent(uid, eventType);
+    const result = await processGuardedEvent(uid, eventType, 'client');
     
     // Mercador de Permuta: 1 Moeda a cada 10 XP
     if (result.xpGained > 0) {
@@ -129,6 +134,9 @@ router.post("/event", apiKeyAuth, async (req, res) => {
 
     res.json({ success: true, ...result });
   } catch (error: any) {
+    if (error instanceof GamificationEventError) {
+      return res.status(error.status).json({ success: false, error: error.message });
+    }
     console.error(`[Gamification Event API] Erro ao processar evento ${req.body?.eventType}:`, error.message);
     // Retorna success: false mas 200 OK para não quebrar a UI
     res.json({ success: false, error: error.message });

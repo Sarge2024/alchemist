@@ -232,6 +232,15 @@ MESTRE_ALQUIMISTA MESTRE_ALQUIMISTA
     }
   
 
+  "GamificationEventLog" {
+    String id "🗝️"
+    String uid 
+    String eventType 
+    String source 
+    DateTime createdAt 
+    }
+  
+
   "TacoIngredient" {
     Int id "🗝️"
     String categoryName 

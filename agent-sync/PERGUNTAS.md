@@ -58,3 +58,19 @@ O agente registra aqui; o humano responde logo abaixo de cada item.
 
 ## [ambiente] Node 20 local quebra o cliente Supabase no servidor — INFORMATIVO
 Ao importar `src/lib/supabase.ts` no Node v20.20.2 local, o `@supabase/supabase-js` lança "Node.js 20 detected without native WebSocket support". O servidor (`npm run dev`) importa esse arquivo via `firebaseAuthMiddleware`. Nos testes contornei com `ws`. Recomendo Node 22+ local (Node 20 está fora de suporte e a Vercel já recusa deploys com ele). Não alterei nada nisso.
+
+## [F2-06] Hospedagem do MCP: SSE na Vercel × Render × Streamable HTTP — ABERTA
+**Pergunta:** Onde e como servir o MCP?
+**Contexto:** o MCP agora funciona com ticket e sessões em memória (`Map`). Isso pressupõe um único processo de longa duração: o `POST /message` precisa cair na mesma instância que abriu o `GET /sse`. Hoje nenhum cliente usa o MCP.
+| Opção | Prós | Contras |
+| --- | --- | --- |
+| A) Manter SSE e rotear `/api/mcp/*` para a Render | Zero mudança de código; processo único segura as sessões | Duas hospedagens; Render free hiberna (primeira conexão lenta) |
+| B) SSE na Vercel | Uma hospedagem só | Instâncias diferentes não compartilham o `Map`: mensagens dão 404 aleatórios; conexão longa consome tempo de função |
+| C) Migrar para Streamable HTTP (SDK já instalado) em modo sem estado | Funciona em serverless; transporte atual recomendado pelo MCP; sem ticket (Bearer em cada POST) | Reescrever o transporte (~1 dia) e os testes; clientes antigos só-SSE deixam de conectar |
+**Recomendação:** C quando houver um cliente real do MCP; até lá, A (ou deixar como está, já protegido).
+**Resposta (humano):**
+
+## [F2-04] Aplicar a migração `GamificationEventLog` — ABERTA
+**Pergunta:** Aplicar junto com a do F1-05 (`npx prisma migrate deploy` aplica as duas)?
+**Contexto:** `prisma/migrations/20261213130000_gamification_event_log/migration.sql` só cria uma tabela e um índice. Sem ela, a ferramenta de quiz do MCP retorna erro; o resto funciona.
+**Resposta (humano):**

@@ -271,6 +271,18 @@ model AdminAuditLog {
   @@index([createdAt])
 }
 
+/// Registro de eventos de gamificação com limite diário (F2-04). Só os eventos
+/// listados em DAILY_EVENT_LIMITS (gamificationGuard.ts) são gravados aqui.
+model GamificationEventLog {
+  id        String   @id @default(uuid())
+  uid       String
+  eventType String
+  source    String
+  createdAt DateTime @default(now())
+
+  @@index([uid, eventType, createdAt])
+}
+
 model TacoIngredient {
   id                    Int                         @id
   categoryName          String

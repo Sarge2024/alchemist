@@ -20,11 +20,11 @@ Atualize a coluna Estado ao iniciar e ao concluir cada tarefa. Uma tarefa por ve
 | F1-07 | 1 | Proteger `/api/upload`, `/api/library`, `/api/avatars/:uid`, `/api/telemetry/*` | F1-02 | BLOQUEADA |
 | F1-08 | 1 | Unificar middlewares de chave de API (recusar quando vazia) | F1-04 | CONCLUIDA |
 | F1-09 | 1 | Testes supertest das rotas admin | F1-04 | CONCLUIDA |
-| F2-01 | 2 | Ticket curto + auth no MCP SSE | F1-02 | PENDENTE |
-| F2-02 | 2 | Sessões MCP por `sessionId` | F2-01 | PENDENTE |
-| F2-03 | 2 | Remover `uid` dos `inputSchema` das ferramentas | F2-02 | PENDENTE |
-| F2-04 | 2 | Lista fechada e limite diário de eventos de gamificação | F2-03 | PENDENTE |
-| F2-05 | 2 | Validar tamanho dos campos de perfil culinário | F2-03 | PENDENTE |
+| F2-01 | 2 | Ticket curto + auth no MCP SSE | F1-02 | CONCLUIDA |
+| F2-02 | 2 | Sessões MCP por `sessionId` | F2-01 | CONCLUIDA |
+| F2-03 | 2 | Remover `uid` dos `inputSchema` das ferramentas | F2-02 | CONCLUIDA |
+| F2-04 | 2 | Lista fechada e limite diário de eventos de gamificação | F2-03 | CONCLUIDA |
+| F2-05 | 2 | Validar tamanho dos campos de perfil culinário | F2-03 | CONCLUIDA |
 | F2-06 | 2 | [HUMANO] Decidir: MCP só na Render ou Streamable HTTP | F2-02 | AGUARDANDO_HUMANO |
 | F3-01 | 3 | `ApiKey`: `scopes` + hash SHA-256 (migration Prisma) | F1-08 | PENDENTE |
 | F3-02 | 3 | Middleware com escopo nas rotas `/api/v1/*` | F3-01 | PENDENTE |

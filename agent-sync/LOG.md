@@ -10,6 +10,19 @@ Uma entrada por tarefa concluída, mais recente no topo.
 - Observações: ...
 -->
 
+## 2026-12-13 — Fase 2 (F2-01 a F2-05) MCP / Chef IA
+- Branch: fix/fase-2-mcp
+- Diagnóstico antes de mexer: nenhum código do projeto (frontend, scripts Python, chat) usa `/api/mcp/*`; o Chef IA (`ragBackendService`) chama o Gemini sem function calling. `GET /api/mcp/sse` abria sem login (200), e toda mensagem falhava com 400 `stream is not readable` (o `express.json()` consumia o corpo). Decisão do humano: implementar a Fase 2 e deixar o MCP disponível.
+- Arquivos: src/infra/mcp/mcpServer.ts (reescrito); src/infra/services/gamificationGuard.ts (novo); src/infra/api/gamificationRouter.ts (`/event`); prisma/schema.prisma (modelo `GamificationEventLog`); prisma/migrations/20261213130000_gamification_event_log/migration.sql (só `CREATE TABLE` + índice); specs/ERD.md (regenerado).
+- F2-01: `POST /api/mcp/ticket` (Bearer) → ticket aleatório de 32 bytes, uso único, 60 s; `GET /api/mcp/sse?ticket=` → 401 sem ticket válido; `POST /api/mcp/message` exige Bearer e confere o dono da sessão (403 se for outro usuário, 404 se a sessão não existir).
+- F2-02: `Map<sessionId, { transport, uid }>`, removido no `close`; um `Server` MCP por sessão. Corrigido o parse: `handlePostMessage(req, res, req.body)`.
+- F2-03: nenhuma ferramenta tem `uid` no `inputSchema`; os handlers usam o uid da sessão (um `uid` enviado pelo modelo é ignorado). O prompt do Chef IA não pedia `uid`: sem alteração.
+- F2-04: lista fechada por origem. MCP: só `QUIZ_ANSWERED_CORRECTLY`, no máximo 10 em 24 h (janela móvel, contado em `GamificationEventLog`). `POST /api/gamification/event`: só PROFILE_PARTIAL, PROFILE_COMPLETE, PROFILE_QUIZ, RECIPE_PUBLISHED, ARTICLE_PUBLISHED, REVIEW_WITH_PHOTO, PRODUCT_PURCHASED, REFERRAL_CONFIRMED (os que o frontend envia). Bloqueados no `/event`: WEEKLY_CHALLENGE_COMPLETED (100 XP), RECIPE_UPVOTE_RECEIVED, COLLABORATION_MESSAGE (só o lounge, no servidor), QUIZ_ANSWERED_CORRECTLY (só MCP). Evento fora da lista → 400; limite → 429. Lembrete: XP vira moedas do Mercado (1 a cada 10 XP).
+- F2-05: `update_user_culinary_profile` aceita só `motivation_root`, `preferred_style` (até 300 caracteres) e `dietary_restrictions` (até 20 itens de até 100); campo desconhecido → erro.
+- Não alterado (decisão do humano: "corrigimos posteriormente o uso de apikeys"): `/event` continua com `apiKeyAuth` e `uid` no corpo. Qualquer um com a chave do bundle ainda pode dar XP a outro usuário, mas só dos eventos da lista.
+- Dependência: a migração `GamificationEventLog` não foi aplicada. Até lá, a ferramenta de quiz do MCP retorna erro; `/event` funciona (eventos do cliente não têm limite e não consultam a tabela).
+- Validação: src/tests/mcpServer.test.ts (11 testes, HTTP + SSE reais: sem ticket 401, ticket de uso único, duas sessões simultâneas, sequestro de sessão 403, XP só do dono, nenhuma ferramenta com uid, lista fechada, limite, validação de perfil); src/tests/gamificationGuard.test.ts (15). lint OK; `npm test -- --run` OK (7 arquivos, 68 testes).
+
 ## 2026-12-13 — F1-09 Testes supertest das rotas admin
 - Branch: fix/fase-1-admin-auth
 - Arquivos: src/tests/adminAuth.test.ts (novo); devDependencies `supertest`, `@types/supertest`.
