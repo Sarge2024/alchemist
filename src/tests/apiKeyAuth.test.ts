@@ -7,19 +7,21 @@ vi.mock('../infra/prisma/client', () => ({
   prisma: { apiKey: { findUnique: (...a: unknown[]) => findUnique(...a), update: (...a: unknown[]) => update(...a) } },
 }));
 
-import { apiKeyAuth, clearApiKeyCache } from '../infra/middlewares/apiKeyAuth';
+import { apiKeyAuth, clearApiKeyCache, hashApiKey, requireApiScope } from '../infra/middlewares/apiKeyAuth';
 
 const SERVER_KEY = 'chave-do-servidor-para-teste';
 
-const call = async (key?: string) => {
+const call = async (key?: string, middleware: any = apiKeyAuth) => {
   const req: any = { headers: key === undefined ? {} : { 'x-api-key': key } };
   const res: any = {};
   res.status = vi.fn(() => res);
   res.json = vi.fn(() => res);
   const next = vi.fn();
-  await apiKeyAuth(req, res, next);
+  await middleware(req, res, next);
   return { res, next };
 };
+
+const recipesRead = requireApiScope('recipes:read');
 
 describe('apiKeyAuth', () => {
   const env = { ...process.env };
@@ -53,17 +55,58 @@ describe('apiKeyAuth', () => {
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  it('libera chave ativa da tabela ApiKey e usa cache', async () => {
-    findUnique.mockResolvedValue({ id: 'k1', isActive: true });
-    expect((await call('parceiro')).next).toHaveBeenCalled();
-    expect((await call('parceiro')).next).toHaveBeenCalled();
+  it('libera chave ativa com o escopo e usa cache', async () => {
+    findUnique.mockResolvedValue({ id: 'k1', isActive: true, scopes: ['recipes:read'] });
+    expect((await call('parceiro', recipesRead)).next).toHaveBeenCalled();
+    expect((await call('parceiro', recipesRead)).next).toHaveBeenCalled();
     expect(findUnique).toHaveBeenCalledTimes(1);
   });
 
+  it('procura a chave pelo hash SHA-256, nunca pelo valor', async () => {
+    findUnique.mockResolvedValue(null);
+    await call('parceiro', recipesRead);
+    expect(findUnique).toHaveBeenCalledWith({ where: { keyHash: hashApiKey('parceiro') } });
+    expect(hashApiKey('parceiro')).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('403 para chave ativa sem o escopo', async () => {
+    findUnique.mockResolvedValue({ id: 'k1', isActive: true, scopes: ['ingredients:read'] });
+    const { res, next } = await call('parceiro', recipesRead);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('403 para chave de integração em rota interna (apiKeyAuth sem escopo)', async () => {
+    findUnique.mockResolvedValue({ id: 'k1', isActive: true, scopes: ['recipes:read'] });
+    const { res, next } = await call('parceiro');
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('chave do servidor vale em qualquer escopo', async () => {
+    const { next } = await call(SERVER_KEY, requireApiScope('products:write'));
+    expect(next).toHaveBeenCalled();
+  });
+
   it('401 para chave revogada', async () => {
-    findUnique.mockResolvedValue({ id: 'k1', isActive: false });
-    const { res } = await call('revogada');
+    findUnique.mockResolvedValue({ id: 'k1', isActive: false, scopes: ['recipes:read'] });
+    const { res } = await call('revogada', recipesRead);
     expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  it('revogação vale quando o cache de 60 s expira', async () => {
+    vi.useFakeTimers();
+    try {
+      findUnique.mockResolvedValue({ id: 'k1', isActive: true, scopes: ['recipes:read'] });
+      expect((await call('parceiro', recipesRead)).next).toHaveBeenCalled();
+      findUnique.mockResolvedValue({ id: 'k1', isActive: false, scopes: ['recipes:read'] });
+      vi.advanceTimersByTime(59_000);
+      expect((await call('parceiro', recipesRead)).next).toHaveBeenCalled();
+      vi.advanceTimersByTime(2_000);
+      expect((await call('parceiro', recipesRead)).res.status).toHaveBeenCalledWith(401);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('recusa com 500 quando APP_API_KEY não está configurada (fora de dev)', async () => {

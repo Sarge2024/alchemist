@@ -1,8 +1,14 @@
 import { getAuthHeaders } from '../../lib/authHeaders';
 
+export const API_KEY_SCOPES = ['recipes:read', 'ingredients:read', 'products:read', 'products:write'] as const;
+export const DEFAULT_API_KEY_SCOPES = ['recipes:read', 'ingredients:read', 'products:read'];
+
 export interface ApiKey {
   id: string;
-  key: string;
+  /** Só vem na resposta de criação: o servidor guarda apenas o hash. */
+  key?: string;
+  keyPrefix: string;
+  scopes: string[];
   name: string;
   createdAt: string;
   lastUsedAt?: string | null;
@@ -26,13 +32,13 @@ export const apiKeysService = {
     }
   },
 
-  async createKey(name: string): Promise<ApiKey> {
+  async createKey(name: string, scopes: string[]): Promise<ApiKey> {
     try {
       const headers = await getAuthHeaders();
       const response = await fetch('/api/admin/api-keys', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ name })
+        body: JSON.stringify({ name, scopes })
       });
       if (!response.ok) {
         throw new Error('Falha ao gerar nova chave de API');

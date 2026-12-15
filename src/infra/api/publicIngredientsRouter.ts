@@ -1,11 +1,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma/client';
-import { apiKeyAuth } from '../middlewares/apiKeyAuth';
+import { requireApiScope } from '../middlewares/apiKeyAuth';
 
 export const publicIngredientsRouter = Router();
 
 
-publicIngredientsRouter.use(apiKeyAuth);
+publicIngredientsRouter.use(requireApiScope('ingredients:read'));
 
 // ──────────────────────────────────────────────────────────
 // GET /ingredients — List all validated ingredients (excludes NOT_FOUND)

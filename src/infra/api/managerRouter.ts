@@ -1,13 +1,13 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma/client';
 import { formatRecipeResponse } from './formatRecipeResponse';
-import { apiKeyAuth } from '../middlewares/apiKeyAuth';
+import { requireApiScope } from '../middlewares/apiKeyAuth';
 
 export const managerRouter = Router();
 
 
 // Apply API Key auth to all routes in this router
-managerRouter.use(apiKeyAuth);
+managerRouter.use(requireApiScope('recipes:read'));
 
 // ──────────────────────────────────────────────────────────
 // GET /recipes — List recipes with pagination

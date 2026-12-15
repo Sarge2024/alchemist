@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../prisma/client';
+import { apiKeyOrUser } from '../middlewares/apiKeyOrUser';
+import { isBarcodeFormat, validateProductInput } from '../services/productValidation';
 
 export const productsRouter = Router();
 
@@ -9,12 +11,17 @@ const OFF_USER_AGENT = 'AlchemistWeb/1.0 (https://alchemist-web.app)';
 // ──────────────────────────────────────────────────────────
 // GET /barcode/:ean — Busca produto pelo código de barras
 // ──────────────────────────────────────────────────────────
-productsRouter.get('/barcode/:ean', async (req: Request, res: Response) => {
+// Leitura: usuário logado ou chave com products:read.
+// Escrita (POST/PATCH): usuário logado ou chave com products:write.
+const canRead = apiKeyOrUser('products:read');
+const canWrite = apiKeyOrUser('products:write');
+
+productsRouter.get('/barcode/:ean', canRead, async (req: Request, res: Response) => {
   try {
     const { ean } = req.params;
 
-    if (!ean || ean.length < 8) {
-      return res.status(400).json({ error: 'Código de barras inválido. Mínimo 8 dígitos.' });
+    if (!ean || !isBarcodeFormat(ean)) {
+      return res.status(400).json({ error: 'Código de barras inválido. Use de 8 a 14 dígitos.' });
     }
 
     // 1. Busca no cache local
@@ -123,13 +130,14 @@ productsRouter.get('/barcode/:ean', async (req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────
 // POST / — Cadastro manual de produto
 // ──────────────────────────────────────────────────────────
-productsRouter.post('/', async (req: Request, res: Response) => {
+productsRouter.post('/', canWrite, async (req: Request, res: Response) => {
   try {
-    const { name, brand, barcode, calories, protein, carbohydrates, lipids, portionSize, portionUnit, imageUrl, allergens, price, totalPackageSize, totalPackageUnit } = req.body;
-
-    if (!name) {
-      return res.status(400).json({ error: 'Nome do produto é obrigatório.' });
+    const validationErrors = validateProductInput(req.body, 'create');
+    if (validationErrors.length > 0) {
+      return res.status(400).json({ error: validationErrors[0], details: validationErrors });
     }
+
+    const { name, brand, barcode, calories, protein, carbohydrates, lipids, portionSize, portionUnit, imageUrl, allergens, price, totalPackageSize, totalPackageUnit } = req.body;
 
     const created = await prisma.globalFoodItem.create({
       data: {
@@ -169,7 +177,7 @@ productsRouter.post('/', async (req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────
 // GET / — Listar produtos cadastrados (OFF + MANUAL)
 // ──────────────────────────────────────────────────────────
-productsRouter.get('/', async (req: Request, res: Response) => {
+productsRouter.get('/', canRead, async (req: Request, res: Response) => {
   try {
     const { search, page = '1', limit = '20' } = req.query;
     const pageNum = Math.max(1, parseInt(page as string));
@@ -217,8 +225,13 @@ productsRouter.get('/', async (req: Request, res: Response) => {
 // ──────────────────────────────────────────────────────────
 // PATCH /:id — Atualiza preço e embalagem de um produto existente
 // ──────────────────────────────────────────────────────────
-productsRouter.patch('/:id', async (req: Request, res: Response) => {
+productsRouter.patch('/:id', canWrite, async (req: Request, res: Response) => {
   try {
+    const validationErrors = validateProductInput(req.body, 'update');
+    if (validationErrors.length > 0) {
+      return res.status(400).json({ error: validationErrors[0], details: validationErrors });
+    }
+
     const { id } = req.params;
     const { price, totalPackageSize, totalPackageUnit, imageUrl } = req.body;
 

@@ -10,7 +10,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { recipeService, Recipe } from '../infra/services/recipeService';
 import { loungeService, LoungeMessage } from '../infra/services/loungeService';
-import { apiKeysService, ApiKey } from '../infra/services/apiKeysService';
+import { apiKeysService, ApiKey, API_KEY_SCOPES, DEFAULT_API_KEY_SCOPES } from '../infra/services/apiKeysService';
 import { useAuth } from '../context/AuthContext';
 import { getAssetUrl } from '../lib/assets';
 import { db } from '../lib/firebase';
@@ -46,6 +46,9 @@ export default function AdminDashboard() {
   const [apiKeysList, setApiKeysList] = useState<ApiKey[]>([]);
   const [newKeyName, setNewKeyName] = useState('');
   const [isGeneratingKey, setIsGeneratingKey] = useState(false);
+  const [newKeyScopes, setNewKeyScopes] = useState<string[]>(DEFAULT_API_KEY_SCOPES);
+  // Chave recém-criada: exibida uma única vez, o servidor só guarda o hash.
+  const [createdKey, setCreatedKey] = useState<string | null>(null);
 
   const { user, isAdmin: authIsAdmin } = useAuth();
   const isAdmin = authIsAdmin || !!import.meta.env.DEV;
@@ -80,10 +83,10 @@ export default function AdminDashboard() {
     if (!newKeyName.trim()) return;
     setIsGeneratingKey(true);
     try {
-      const newKey = await apiKeysService.createKey(newKeyName.trim());
+      const { key, ...newKey } = await apiKeysService.createKey(newKeyName.trim(), newKeyScopes);
       setApiKeysList([newKey, ...apiKeysList]);
       setNewKeyName('');
-      alert('Chave de API gerada com sucesso! (Nesta demonstração exibiremos ela completa na lista).');
+      setCreatedKey(key ?? null);
     } catch (error) {
       console.error('Error creating API key:', error);
       alert('Erro ao gerar chave de API.');
@@ -93,7 +96,7 @@ export default function AdminDashboard() {
   };
 
   const handleRevokeApiKey = async (id: string) => {
-    if (!window.confirm('Tem certeza que deseja revogar esta chave de API? Aplicações usando ela perderão o acesso imediatamente.')) return;
+    if (!window.confirm('Tem certeza que deseja revogar esta chave de API? Aplicações usando ela perderão o acesso em até 1 minuto.')) return;
     setIsDeleting(true);
     try {
       await apiKeysService.revokeKey(id);
@@ -931,12 +934,42 @@ export default function AdminDashboard() {
               </div>
               <button
                 type="submit"
-                disabled={isGeneratingKey || !newKeyName.trim()}
+                disabled={isGeneratingKey || !newKeyName.trim() || newKeyScopes.length === 0}
                 className="px-6 py-3 h-[52px] rounded-2xl font-bold bg-primary text-white hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isGeneratingKey ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Gerar Chave'}
               </button>
             </form>
+            <fieldset className="mt-4 flex flex-wrap gap-4">
+              <legend className="text-sm font-medium text-on-surface mb-2">Escopos</legend>
+              {API_KEY_SCOPES.map(scope => (
+                <label key={scope} className="flex items-center gap-2 text-sm font-mono text-on-surface-variant">
+                  <input
+                    type="checkbox"
+                    checked={newKeyScopes.includes(scope)}
+                    onChange={(e) => setNewKeyScopes(prev =>
+                      e.target.checked ? [...prev, scope] : prev.filter(s => s !== scope)
+                    )}
+                  />
+                  {scope}
+                </label>
+              ))}
+            </fieldset>
+            {createdKey && (
+              <div className="mt-6 p-4 rounded-2xl border border-amber-300 bg-amber-50 space-y-2">
+                <p className="text-sm font-bold text-amber-900">
+                  Copie a chave agora: ela não será exibida de novo.
+                </p>
+                <code className="block font-mono text-sm break-all text-on-surface">{createdKey}</code>
+                <button
+                  type="button"
+                  onClick={() => setCreatedKey(null)}
+                  className="text-sm font-bold text-amber-900 underline"
+                >
+                  Já copiei
+                </button>
+              </div>
+            )}
           </div>
           <div className="bg-surface-container-lowest rounded-[2.5rem] shadow-sm border border-surface-container-high overflow-hidden">
             <div className="p-8 border-b border-surface-container-high">
@@ -948,6 +981,7 @@ export default function AdminDashboard() {
                   <tr className="bg-surface-container-low/50 border-b border-surface-container-high">
                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Nome</th>
                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Chave</th>
+                    <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Escopos</th>
                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Criada em</th>
                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Último uso</th>
                     <th className="px-8 py-5 text-xs font-bold uppercase tracking-widest text-on-surface-variant text-right">Ações</th>
@@ -958,7 +992,10 @@ export default function AdminDashboard() {
                     <tr key={k.id} className="hover:bg-surface-container/30 transition-colors">
                       <td className="px-8 py-6 font-bold text-on-surface">{k.name}</td>
                       <td className="px-8 py-6 font-mono text-sm text-on-surface-variant break-all">
-                        {k.key}
+                        {k.keyPrefix}…
+                      </td>
+                      <td className="px-8 py-6 font-mono text-xs text-on-surface-variant">
+                        {k.scopes.join(', ')}
                       </td>
                       <td className="px-8 py-6 text-sm text-on-surface-variant">
                         {new Date(k.createdAt).toLocaleDateString('pt-BR')}
@@ -980,7 +1017,7 @@ export default function AdminDashboard() {
                   ))}
                   {apiKeysList.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-8 py-8 text-center text-on-surface-variant">
+                      <td colSpan={6} className="px-8 py-8 text-center text-on-surface-variant">
                         Nenhuma chave de API registrada.
                       </td>
                     </tr>

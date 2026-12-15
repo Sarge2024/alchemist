@@ -74,3 +74,19 @@ Ao importar `src/lib/supabase.ts` no Node v20.20.2 local, o `@supabase/supabase-
 **Pergunta:** Aplicar junto com a do F1-05 (`npx prisma migrate deploy` aplica as duas)?
 **Contexto:** `prisma/migrations/20261213130000_gamification_event_log/migration.sql` só cria uma tabela e um índice. Sem ela, a ferramenta de quiz do MCP retorna erro; o resto funciona.
 **Resposta (humano):**
+
+## [F3-01] Aplicar a migração `api_key_hash_scopes` — ABERTA
+**Pergunta:** Aplicar junto com as outras duas (`npx prisma migrate deploy`)?
+**Contexto:** `prisma/migrations/20261214120000_api_key_hash_scopes/migration.sql` converte a chave existente em hash e **apaga a coluna `key`** (não dá para recuperar o valor depois; quem usa a chave continua funcionando, porque a comparação é pelo hash). **O código novo depende dela:** depois do deploy desta branch, sem a migração, qualquer chave de integração dá 401 e o painel de chaves dá erro (a chave do servidor continua funcionando). Ordem: aplicar a migração e fazer o deploy juntos.
+**Resposta (humano):**
+
+## [F3-05] Definir `ALLOWED_ORIGINS` na Vercel antes do deploy — ABERTA
+**Pergunta:** Quais origens externas chamam esta API pelo navegador?
+**Contexto:** sem a variável, a produção não aceita nenhuma origem externa. O próprio site (mesma origem) não é afetado. O BFF do AlchymistWeb chama servidor a servidor, sem CORS. Mas o `apiService.ts`/`productService.ts` do AlchymistWeb ainda podem chamar direto do navegador (F3-06); nesse caso, incluir a origem dele. Se `www.` e o domínio sem `www` servirem o site, incluir os dois só se um chamar a API do outro.
+**Resposta (humano):**
+
+## [F3-04/F3-02] Efeitos colaterais a confirmar — INFORMATIVO
+- Chave de integração (tabela `ApiKey`) deixou de funcionar em lounge/chat/gamificação/avatares (403). A única existente nunca foi usada; o app usa a chave do servidor.
+- Chat: o limite "por usuário" usa o `userId` enviado pelo cliente, então é contornável; o teto de 60/min por IP não é. Some quando o chat passar a usar token (correção do uso de chaves que ficou para depois).
+- Rate limit em memória: na Vercel cada instância conta separado. Se precisar de limite exato, usar um store compartilhado (Redis/Upstash).
+- `helmet` envia `X-Frame-Options: SAMEORIGIN`: o site não abre mais dentro de iframe de outro domínio (ex.: preview do AI Studio). Se isso for usado, avisar.

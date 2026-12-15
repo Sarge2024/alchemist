@@ -214,7 +214,9 @@ MESTRE_ALQUIMISTA MESTRE_ALQUIMISTA
 
   "ApiKey" {
     String id "🗝️"
-    String key 
+    String keyHash 
+    String keyPrefix 
+    String scopes 
     String name 
     DateTime createdAt 
     DateTime lastUsedAt "❓"

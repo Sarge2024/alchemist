@@ -248,9 +248,13 @@ model CulinaryMeasure {
   @@index([ingredientName])
 }
 
+/// Chave de API de integração. A chave em si nunca é gravada: só o hash
+/// SHA-256 (`keyHash`) e um prefixo para exibição (`keyPrefix`).
 model ApiKey {
   id         String    @id @default(uuid())
-  key        String    @unique
+  keyHash    String    @unique
+  keyPrefix  String
+  scopes     String[]  @default([])
   name       String
   createdAt  DateTime  @default(now())
   lastUsedAt DateTime?

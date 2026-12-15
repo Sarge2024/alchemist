@@ -26,11 +26,11 @@ Atualize a coluna Estado ao iniciar e ao concluir cada tarefa. Uma tarefa por ve
 | F2-04 | 2 | Lista fechada e limite diário de eventos de gamificação | F2-03 | CONCLUIDA |
 | F2-05 | 2 | Validar tamanho dos campos de perfil culinário | F2-03 | CONCLUIDA |
 | F2-06 | 2 | [HUMANO] Decidir: MCP só na Render ou Streamable HTTP | F2-02 | AGUARDANDO_HUMANO |
-| F3-01 | 3 | `ApiKey`: `scopes` + hash SHA-256 (migration Prisma) | F1-08 | PENDENTE |
-| F3-02 | 3 | Middleware com escopo nas rotas `/api/v1/*` | F3-01 | PENDENTE |
-| F3-03 | 3 | Proteger `productsRouter` | F3-02 | PENDENTE |
-| F3-04 | 3 | Rate limit (`express-rate-limit`) | F1-01 | PENDENTE |
-| F3-05 | 3 | CORS com `ALLOWED_ORIGINS`, `helmet()`, limite de body | F1-01 | PENDENTE |
+| F3-01 | 3 | `ApiKey`: `scopes` + hash SHA-256 (migration Prisma) | F1-08 | CONCLUIDA |
+| F3-02 | 3 | Middleware com escopo nas rotas `/api/v1/*` | F3-01 | CONCLUIDA |
+| F3-03 | 3 | Proteger `productsRouter` | F3-02 | CONCLUIDA |
+| F3-04 | 3 | Rate limit (`express-rate-limit`) | F1-01 | CONCLUIDA |
+| F3-05 | 3 | CORS com `ALLOWED_ORIGINS`, `helmet()`, limite de body | F1-01 | CONCLUIDA |
 | F3-06 | 3 | [HUMANO] AlchymistWeb: tudo via BFF, sem chave no frontend, USDA no servidor | F3-02 | AGUARDANDO_HUMANO |
 | F4-01 | 4 | Custom claim `role` no Firebase a partir do Postgres | F1-05 | PENDENTE |
 | F4-02 | 4 | Novas `firestore.rules` + testes no emulador | F4-01 | PENDENTE |

@@ -1,13 +1,14 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma/client';
 import { formatRecipeResponse } from './formatRecipeResponse';
-import { apiKeyAuth } from '../middlewares/apiKeyAuth';
+import { requireApiScope } from '../middlewares/apiKeyAuth';
 
 export const publicRecipesRouter = Router();
 
 
-// Apply API Key auth to all routes in this router
-publicRecipesRouter.use(apiKeyAuth);
+// Chave com escopo recipes:read. Limitado aos caminhos deste router porque o
+// router de ingredientes é montado no mesmo prefixo (/api/v1/public).
+publicRecipesRouter.use(['/recipes', '/search', '/categories'], requireApiScope('recipes:read'));
 
 // ──────────────────────────────────────────────────────────
 // GET /recipes — List recipes with pagination

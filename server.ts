@@ -3,6 +3,7 @@ import "dotenv/config";
 import express from "express";
 import { downloadAndSaveImage } from "./src/infra/utils/imageUtils";
 import cors from "cors";
+import helmet from "helmet";
 import path from "path";
 import { fileURLToPath } from "url";
 import { JSDOM } from "jsdom";
@@ -127,22 +128,33 @@ import { apiKeyAuth } from './src/infra/middlewares/apiKeyAuth';
 import { authenticateFirebase } from './src/infra/auth/firebaseAuthMiddleware';
 import { requireRole } from './src/infra/middlewares/requireRole';
 import { upload } from './src/infra/middlewares/uploadMiddleware';
+import { buildCorsOptions } from './src/infra/middlewares/corsConfig';
+import { v1RateLimit, fetchHtmlRateLimit, chatIpRateLimit, chatUserRateLimit } from './src/infra/middlewares/rateLimits';
 
 const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 11000;
 
+// Atrás do proxy da Vercel/Render: req.ip passa a ser o IP real do cliente
+// (primeiro salto), usado pelo rate limit.
+app.set('trust proxy', 1);
+
+// Cabeçalhos de segurança (F3-05). CSP fica para uma etapa posterior.
+// COOP permite popups (login do Firebase com signInWithPopup) e CORP libera
+// as imagens de /uploads para outros sites do ecossistema.
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+
 // CORS e parse de JSON precisam vir antes de qualquer router de /api,
 // senão esses routers recebem req.body vazio e respostas sem cabeçalho CORS.
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key']
-}));
-app.use(express.json());
+app.use(cors(buildCorsOptions()));
+app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/admin', adminRouter);
 app.use('/api/lounge', loungeRouter);
-app.use('/api/chat', chatRouter);
+app.use('/api/chat', chatIpRateLimit, chatUserRateLimit, chatRouter);
 app.use('/api/gamification', gamificationRouter);
 registerMcpRoutes(app);
 
@@ -150,6 +162,9 @@ registerMcpRoutes(app);
 app.use('/api', dishAlchemistsRouter);
 app.use('/api', apiKeysRouter);
 app.use('/api', adminIngredientsRouter);
+
+// Rate limit de toda a API v1 (60/min por chave), antes dos routers.
+app.use('/api/v1', v1RateLimit);
 
 // Monta API pública v1 (inter-app, com API Key auth)
 app.use('/api/v1/public', publicRecipesRouter);
@@ -263,7 +278,7 @@ app.post("/api/upload", authenticateFirebase, (req, res) => {
 
 
 // API Route for Fetching HTML (proxy to avoid CORS)
-app.post("/api/fetch-html", authenticateFirebase, async (req, res) => {
+app.post("/api/fetch-html", fetchHtmlRateLimit, authenticateFirebase, async (req, res) => {
   let { url, autoDownloadImage } = req.body;
   if (!url) {
     return res.status(400).json({ error: "URL is required" });
